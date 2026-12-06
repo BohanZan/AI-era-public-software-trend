@@ -45,6 +45,7 @@ def main() -> None:
         ax.plot(x, data["projects_with_star"], lw=3, color=common.SECOND_COLOR, label=text["star"])
         ax.set_xlabel(text["x"])
         ax.set_ylabel(text["y"])
+        ax.phase_box = True  # translucent white under the model-release names, so they stay legible over the curves
         common.finish_time_axis(ax, x, log_y=False)
         ax.set_ylim(bottom=0)
         common.legend_above(ax, extra=(common.event_handle(lang),))

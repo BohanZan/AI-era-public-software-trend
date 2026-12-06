@@ -57,7 +57,7 @@ def main() -> None:
         total = int(counts.loc[counts["month"] == month, "total"].iloc[0])
         row = {"month": month, "total": total}
         for n in THRESHOLDS:
-            row[f"n_ge_{n}"] = search_total(f"fork:false created:{common.created_range(month)} stars:>={n}")
+            row[f"n_ge_{n}"] = search_total(f"fork:false {common.created_range(month)} stars:>={n}")  # created_range adds "created:"
         rows.append(row)
         print(month, row, flush=True)
     table = pd.DataFrame(rows)

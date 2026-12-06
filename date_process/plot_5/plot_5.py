@@ -23,12 +23,12 @@ LAYERS = [
 TEXT = {
     "zh": {
         "names": ["0 Star", "1–10 Star", "11–100 Star", "101–1000 Star", ">1000 Star"],
-        "y": "每月项目数（对数坐标）",
+        "y": "每月项目数",
         "x": "时间",
     },
     "en": {
         "names": ["0 stars", "1–10 stars", "11–100 stars", "101–1000 stars", ">1000 stars"],
-        "y": "Projects per month (log scale)",
+        "y": "Projects per month",
         "x": "Time",
     },
 }

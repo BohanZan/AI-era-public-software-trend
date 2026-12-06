@@ -1,0 +1,85 @@
+login,source,country,followers,created_at,excluded,region
+geohot,wikidata_username,United States,47991,2009-04-12T03:30:56Z,False,north_america
+ruanyf,wikidata_username,People's Republic of China,88173,2011-07-10T01:07:17Z,False,east_asia
+mattpocock,wikidata_username,United Kingdom,58676,2017-05-02T09:05:18Z,False,europe
+peng-zhihui,wikidata_username,People's Republic of China,87779,2015-06-22T04:59:39Z,False,east_asia
+steipete,wikidata_username,Austria,53769,2009-02-27T08:34:22Z,False,europe
+gvanrossum,wikidata_username,Kingdom of the Netherlands,27601,2012-11-26T18:46:40Z,False,europe
+dhh,wikidata_username,Kingdom of Denmark,30683,2008-03-10T17:53:51Z,False,europe
+paulirish,wikidata_username,United States,32449,2008-12-09T00:39:23Z,False,north_america
+pewdiepie-archdaemon,wikidata_username,Sweden,35388,2025-08-27T21:42:51Z,False,europe
+mitsuhiko,wikidata_username,Austria,26899,2008-04-15T10:03:57Z,False,europe
+hadley,wikidata_username,New Zealand,26851,2008-04-01T14:47:36Z,False,oceania
+mojombo,wikidata_username,United States,25204,2007-10-20T05:24:19Z,False,north_america
+ry,wikidata_username,United States,33691,2008-01-29T08:50:34Z,False,north_america
+mitchellh,wikidata_username,United States,25761,2008-02-27T23:27:54Z,False,north_america
+antirez,wikidata_username,Italy,32910,2009-03-21T22:29:53Z,False,europe
+tiangolo,wikidata_username,Colombia,32756,2012-01-12T22:37:04Z,False,south_america
+unclebob,wikidata_username,United States,19047,2008-11-27T04:42:05Z,False,north_america
+douglascrockford,wikidata_username,United States,21938,2010-05-02T22:59:49Z,False,north_america
+mbostock,wikidata_username,United States,23638,2010-03-25T22:02:56Z,False,north_america
+shiffman,wikidata_username,United States,19524,2010-01-28T18:58:55Z,False,north_america
+programthink,wikidata_username,People's Republic of China,22843,2013-04-01T15:34:44Z,False,east_asia
+defunkt,wikidata_username,United States,23178,2007-10-20T05:24:19Z,False,north_america
+fchollet,wikidata_username,France,18627,2011-04-05T08:25:37Z,False,europe
+mdo,wikidata_username,United States,24084,2009-06-25T02:06:14Z,False,north_america
+keijiro,wikidata_username,Japan,23992,2010-07-26T02:03:23Z,False,east_asia
+ahejlsberg,wikidata_username,Kingdom of Denmark,17082,2013-04-22T17:13:08Z,False,europe
+simonw,wikidata_username,United Kingdom,18248,2008-05-07T17:22:14Z,False,europe
+LeaVerou,wikidata_username,Greece,16311,2010-01-03T22:53:12Z,False,europe
+josevalim,wikidata_username,Brazil,16473,2008-05-07T14:41:01Z,False,south_america
+wesm,wikidata_username,United States,17191,2010-07-12T13:24:25Z,False,north_america
+garrytan,wikidata_username,United States,16475,2008-08-07T23:12:35Z,False,north_america
+isaacs,wikidata_username,United States,16359,2008-05-04T19:43:46Z,False,north_america
+goodfeli,wikidata_username,United States,14828,2010-09-04T23:05:39Z,False,north_america
+tannerlinsley,wikidata_username,United States,15212,2013-09-30T21:34:41Z,False,north_america
+schacon,wikidata_username,United States,14535,2008-01-27T17:19:28Z,False,north_america
+bradfitz,wikidata_username,United States,14014,2008-03-09T05:08:14Z,False,north_america
+jashkenas,wikidata_username,United States,14026,2008-04-03T21:10:45Z,False,north_america
+shanselman,wikidata_username,United States,13221,2008-03-12T04:51:33Z,False,north_america
+KaimingHe,wikidata_username,People's Republic of China,13742,2015-03-12T05:08:15Z,False,east_asia
+BurntSushi,wikidata_username,United States,13877,2010-10-27T16:54:30Z,False,north_america
+developit,wikidata_username,Canada,13350,2009-07-15T08:22:03Z,False,north_america
+robpike,wikidata_username,Canada,12338,2013-05-02T18:16:36Z,False,north_america
+lattner,wikidata_username,United States,11991,2015-10-16T05:06:43Z,False,north_america
+mnielsen,wikidata_username,Australia,12869,2009-02-05T20:44:31Z,False,oceania
+samyk,wikidata_username,United States,11950,2010-09-22T17:38:55Z,False,north_america
+jart,wikidata_username,United States,12203,2009-01-26T04:30:36Z,False,north_america
+breakwa11,wikidata_username,People's Republic of China,13148,2014-08-13T09:46:15Z,False,east_asia
+AllenDowney,wikidata_username,United States,11134,2012-06-22T18:10:52Z,False,north_america
+aza-ali,wikidata_username,United States,11108,2020-04-09T17:01:03Z,False,north_america
+matz,wikidata_username,Japan,10824,2008-10-23T23:14:57Z,False,east_asia
+nzakas,wikidata_username,United States,10828,2008-12-05T17:18:56Z,False,north_america
+romainguy,wikidata_username,United States,10332,2011-06-23T06:39:07Z,False,north_america
+obra,wikidata_username,United States,10026,2009-01-09T20:24:15Z,False,north_america
+pjreddie,wikidata_username,United States,10069,2010-06-10T18:18:15Z,False,north_america
+lucidrains,wikidata_name,United Kingdom,61823,2009-07-25T19:06:27Z,False,europe
+tj,wikidata_name,Indonesia,54383,2008-09-18T22:37:28Z,False,southeast_asia
+midudev,wikidata_name,Chile,40314,2012-03-21T18:31:36Z,False,south_america
+diego3g,wikidata_name,Brazil,32771,2012-08-31T11:46:00Z,False,south_america
+tpope,wikidata_name,United Kingdom,23720,2008-02-18T18:08:55Z,False,europe
+codediodeio,wikidata_name,United States,23127,2014-12-13T01:26:59Z,False,north_america
+brunosimon,wikidata_name,France,22650,2013-09-11T23:44:41Z,False,europe
+ggerganov,wikidata_name,Bulgaria,21338,2012-07-17T12:41:43Z,False,europe
+jeresig,wikidata_name,United States,19317,2008-02-28T16:48:23Z,False,north_america
+helallao,wikidata_name,Turkey,17398,2021-02-06T16:44:42Z,False,swana
+jlord,wikidata_name,United Kingdom,16604,2012-01-05T03:24:52Z,False,europe
+gopinav,wikidata_name,India,15866,2015-07-02T06:20:46Z,False,south_asia
+Klerith,wikidata_name,Mexico,15651,2013-01-31T13:26:33Z,False,north_america
+johnpapa,wikidata_name,United States,15366,2011-11-17T17:05:03Z,False,north_america
+cassidoo,wikidata_name,United States,15241,2012-02-20T16:36:23Z,False,north_america
+rexim,wikidata_name,Russia,15079,2009-12-10T00:28:53Z,False,europe
+Code-Bullet,wikidata_name,Australia,13960,2018-02-07T09:03:59Z,False,oceania
+btholt,wikidata_name,United States,13646,2011-08-23T17:11:39Z,False,north_america
+gitdagray,wikidata_name,United States,13501,2017-09-06T02:49:41Z,False,north_america
+philipplackner,wikidata_name,Austria,13387,2019-08-09T07:42:14Z,False,europe
+xcontcom,wikidata_name,Ukraine,13328,2025-04-28T21:25:43Z,False,europe
+draveness,wikidata_name,Netherlands,13170,2014-01-24T16:22:01Z,False,europe
+miguelgrinberg,wikidata_name,Argentina,12968,2012-11-03T16:29:31Z,False,south_america
+ashishpatel26,wikidata_name,Canada,12703,2012-12-21T06:05:47Z,False,north_america
+Snailclimb,wikidata_name,Qing dynasty,11122,2017-07-04T03:55:47Z,False,other
+jvns,wikidata_name,South Africa,11000,2011-05-30T00:28:30Z,False,other
+jaredpalmer,wikidata_name,United States,10866,2013-04-04T15:02:07Z,False,north_america
+iamapuneet,wikidata_name,India,10702,2022-06-29T04:32:50Z,False,south_asia
+wycats,wikidata_name,Israel,10577,2008-01-12T05:38:33Z,False,swana
+chenglou,wikidata_name,Tang dynasty,10018,2012-06-30T19:30:44Z,False,other

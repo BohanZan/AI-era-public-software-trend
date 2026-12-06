@@ -20,14 +20,14 @@ TEXT = {
         "gt100": "Star > 100 的项目",
         "gt1000": "Star > 1000 的项目",
         "count_y": "每月项目数",
-        "share_y": "占当月新建项目比例（%）",
+        "share_y": "占当月新建项目比例",
         "x": "时间",
     },
     "en": {
         "gt100": "Projects with > 100 stars",
         "gt1000": "Projects with > 1,000 stars",
         "count_y": "Projects per month",
-        "share_y": "Share of the month's new projects (%)",
+        "share_y": "Share of the month's new projects",
         "x": "Time",
     },
 }

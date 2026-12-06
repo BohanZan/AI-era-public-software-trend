@@ -409,16 +409,70 @@ def finish_time_axis(ax, x: pd.DatetimeIndex, log_y: bool, names: bool = True, n
     style_axes(ax, log_y)
 
 
+# --------------------------------------------------------------------------- names in a strip between panels
+def place_phase_strip(strip, panel, fig, font: int = 20, angle: int = 30) -> None:
+    """Model-release names in a strip between two panels that share the time axis, tilted by angle degrees.
+
+    The strip carries no vertical lines: the dashed lines of the panels mark each release, and every name starts at
+    its release's x position. All names sit on one baseline. A name is raised only when its box would overlap a name
+    already placed, and only by the distance that clears it. A name that would run past the right edge of the strip
+    is shifted left so it stays inside. Names are written in white boxes, so a line crossing a name is hidden behind it.
+    """
+    renderer = fig.canvas.get_renderer()
+    strip.set_axis_off()
+    strip.set_ylim(0, 1)
+    blended = blended_transform_factory(strip.transData, strip.transAxes)
+    gap_pt, base_pt, clear_px = 4, 4, 6
+    x_low, x_high = panel.get_xlim()
+    items = []
+    for when, model in phase_transitions():
+        xnum = mdates.date2num(when.to_pydatetime())
+        if not x_low <= xnum <= x_high:
+            continue
+        artist = strip.text(
+            xnum, 0, model, rotation=angle, rotation_mode="anchor", ha="left", va="bottom", fontsize=font, zorder=6,
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 2},
+        )
+        items.append((artist, model))
+
+    def put(artist, shift_pt: float, offset_pt: float):
+        artist.set_transform(offset_copy(blended, fig=fig, x=shift_pt, y=offset_pt, units="points"))
+        return artist.get_window_extent(renderer)
+
+    placed = []
+    top_px = strip.bbox.y1
+    for artist, model in items:
+        shift, offset = gap_pt, base_pt
+        box = put(artist, shift, offset)
+        overflow = box.x1 - strip.bbox.x1
+        if overflow > 0:
+            shift -= overflow * 72 / fig.dpi + gap_pt
+            box = put(artist, shift, offset)
+        for _ in range(30):
+            hits = [other for other in placed if box.padded(4).overlaps(other)]
+            if not hits:
+                break
+            needed_px = max(other.y1 for other in hits) - box.y0 + clear_px  # raise just enough to clear them
+            offset += needed_px * 72 / fig.dpi
+            box = put(artist, shift, offset)
+        if box.y1 > top_px:
+            print(f"    {model}: top at {box.y1:.0f}px is above the strip top {top_px:.0f}px; increase the strip height",
+                  flush=True)
+        placed.append(box)
+        print(f"    {model}: raised {offset - base_pt:.0f} pt", flush=True)
+
+
 def event_handle(lang: str) -> Line2D:
     """Legend entry for the README model-release markers."""
     return Line2D([], [], ls="none", marker="v", markersize=13, color="black", label=EVENT_LABEL[lang])
 
 
-def legend_above(ax, extra=()) -> None:
-    """Legend above the plot area, so no data is covered: labelled artists first, then the extra handles."""
+def legend_above(ax, extra=(), ncol: int | None = None) -> None:
+    """Legend above the plot area, so no data is covered: labelled artists first, then the extra handles.
+    ncol sets the number of columns; a narrower legend keeps the figure from widening to fit it."""
     handles, _labels = ax.get_legend_handles_labels()
     handles = [*handles, *extra]
-    ncol = min(len(handles), 3)
+    ncol = min(len(handles), 3) if ncol is None else ncol
     rows = -(-len(handles) // ncol)
     padded = handles + [Line2D([], [], color="none", label=" ")] * (rows * ncol - len(handles))
     # matplotlib fills legend columns first; reorder so that the entries are read row by row
@@ -546,7 +600,7 @@ def scatter_vs_index(data: pd.DataFrame, x_col: str, text: dict, stem: str, lang
         *fit_handles,
         Line2D([], [], color="black", lw=3, label=EVENT_LABEL[lang]),
     ]
-    legend_above(ax, extra=markers)
+    legend_above(ax, extra=markers, ncol=2)  # two columns: the figure stops widening to fit a three-column legend
     save(fig, stem, lang)
     return grouped, fits
 
@@ -571,6 +625,7 @@ def _overlapping(box, boxes) -> list:
 
 def _inside_name(ax, fig, blended, when, text: str, height: float):
     """A 45-degree name whose right end sits just left of its line, at the given height of the axes."""
+    box = {"boxstyle": "square,pad=0.1", "facecolor": "white", "edgecolor": "none", "alpha": 0.8} if getattr(ax, "phase_box", False) else None
     return ax.text(
         mdates.date2num(when),
         height,
@@ -582,6 +637,7 @@ def _inside_name(ax, fig, blended, when, text: str, height: float):
         va="bottom",
         fontsize=NAME_FONT,
         zorder=6,
+        bbox=box,
     )
 
 

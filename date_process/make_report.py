@@ -86,13 +86,14 @@ PLOTS = [
         },
     ),
     (
-        "图 4：6 个月内达到 1 万星的仓库的中位天数与方差（按创建季度，±1 标准差）",
-        "plot_4_data.csv",
+        "图 4：创建后 6 个月内达到 100 星的仓库的中位天数与方差（按创建季度，年龄匹配设计）",
+        "plot_4_age_data.csv",
         {
-            "n_population": "{:,.0f}",
-            "n_fast": "{:,.0f}",
-            "fast_share_pct": "{:,.1f}",
+            "n_sampled": "{:,.0f}",
+            "n_reached": "{:,.0f}",
+            "share_reached_pct": "{:,.1f}",
             "median_days": "{:,.1f}",
+            "mean_days": "{:,.1f}",
             "variance_days2": "{:,.1f}",
             "sd_days": "{:,.1f}",
         },
@@ -159,9 +160,10 @@ def run_parameters(p1: pd.DataFrame, p4: pd.DataFrame, p6: pd.DataFrame) -> str:
             "取值为每仓库均值，不是合计，也不随时间累计",
         ),
         ("图 1 置信区间", "以该月为中心的 3 个月窗口内的均值，百分位 bootstrap，2000 次重抽样，95%"),
-        ("图 4 人群", "celebrity 名单中创建季度不晚于 2025Q3 的仓库（2025Q4 窗口未完整，不计入）"),
-        ("图 4 快速仓库", "创建后 183 天（6 个月）内达到 10,000 星（stargazers/history 逐周累加，日精度）；截止日 2026-06-05 UTC"),
-        ("图 4 统计量", "快速仓库的中位数与样本方差（ddof = 1）；图中为中位数 ±1 标准差（方差 = 标准差²）"),
+        ("图 4 抽样", "每个创建季度随机抽 40 个日期（固定种子），取其中当前星数 ≥ 100 的非 fork 仓库，每季度至多 200 个"),
+        ("图 4 窗口与阈值", "创建后 183 天内达到 100 星（stargazers/history 逐周累加，日精度）；2018Q1 至 2025Q3 每季度窗口完整"),
+        ("图 4 统计量", "达到者的中位数、均值与样本方差（ddof = 1）；图中为中位数 ±1 标准差（方差 = 标准差²）"),
+        ("图 4 选择偏差", "抽样以采集时当前星数 ≥ 100 为条件，无条件比例见 data/plot_4_cohort_shares.csv"),
         ("图 6 数据", "watchers_count ≥ 1 的仓库，按创建月份分组，截止 2025-05"),
         ("图 6 置信区间", "按月份的百分位 bootstrap，500 次重抽样，95%"),
         ("搜索计数", "GitHub Search API：fork:false created:<月份> stars:<分桶>，每月 6 次查询"),
@@ -231,7 +233,7 @@ def plot1_sample() -> str:
 def plot12_stats() -> str:
     cache = common.CACHE / "plot_1_2"
     rows = []
-    for name in ["CPython", "Go", "Kubernetes", "React"]:
+    for name in ["CPython", "Kubernetes", "React", "Codex", "Claude Code", "OpenCode"]:
         commits = pd.read_csv(cache / f"{name}_commits.csv").drop_duplicates("oid")
         rows.append(
             {
@@ -242,28 +244,31 @@ def plot12_stats() -> str:
                 "method": "exhaustive",
             }
         )
-    days = pd.read_csv(cache / "linux_sampled_days.csv", dtype={"month": str})
-    totals = pd.read_csv(cache / "linux_month_totals.csv", dtype={"month": str})
-    rows.append(
-        {
-            "repository": "Linux",
-            "commits": int(totals["commits"].sum()),
-            "merge_commits": np.nan,
-            "commits_with_unknown_lines": np.nan,
-            "method": "monthly totals exact; lines from sampled days (merge and unknown counts only for sampled days, see below)",
-        }
-    )
+    sampled_parts = []
+    for name, prefix in [("Linux", "linux"), ("OpenClaw", "openclaw")]:
+        days = pd.read_csv(cache / f"{prefix}_sampled_days.csv", dtype={"month": str})
+        totals = pd.read_csv(cache / f"{prefix}_month_totals.csv", dtype={"month": str})
+        rows.append(
+            {
+                "repository": name,
+                "commits": int(totals["commits"].sum()),
+                "merge_commits": np.nan,
+                "commits_with_unknown_lines": np.nan,
+                "method": "monthly totals exact; lines from sampled days",
+            }
+        )
+        sampled_parts.append(
+            f"- {name} 抽样日：{len(days)} 天（{days['month'].nunique()} 个月，每月 {len(days) // days['month'].nunique()} 天，唯一日期 "
+            f"{len(days[['month', 'day']].drop_duplicates())}）；其中合并提交 {int(days['merges'].sum()):,}，"
+            f"行数不可得的提交 {int(days['unknown'].sum()):,}；月度提交总数覆盖 {len(totals)} 个月"
+        )
     stats = pd.DataFrame(rows)
-    sampled = (
-        f"- Linux 抽样日：{len(days)} 天（{days['month'].nunique()} 个月 x 5 天，唯一日期 "
-        f"{len(days[['month', 'day']].drop_duplicates())}）；其中合并提交 {int(days['merges'].sum()):,}，"
-        f"行数不可得的提交 {int(days['unknown'].sum()):,}；Linux 月度提交总数：{len(totals)} 个月"
-    )
     return "\n\n".join(
         [
-            "- 合并提交计入提交数，不计入增删行数（见图 1.2 说明）。Linux 的提交数为精确月度总数，行数由抽样日估计。",
+            "- 合并提交计入提交数，不计入增删行数（见图 1.2 说明）。全量仓库的提交数与行数均为精确值；"
+            "Linux 与 OpenClaw 的提交数为精确月度总数，行数由抽样日估计。",
             table(stats, {"commits": "{:,.0f}", "merge_commits": "{:,.0f}", "commits_with_unknown_lines": "{:,.0f}"}),
-            sampled,
+            *sampled_parts,
         ]
     )
 
@@ -309,28 +314,22 @@ def epoch_stats() -> str:
 
 
 def plot4_sample(p4: pd.DataFrame) -> str:
-    """Counts behind Plot 4: list, population (created up to 2025Q3), histories collected, fast repositories."""
-    celebrities = pd.read_csv(DATA / "plot_4_celebrities.csv", dtype={"full_name": str})
-    history = pd.read_csv(DATA / "plot_4_history.csv", dtype={"full_name": str, "quarter": str})
-    history = history.drop_duplicates("full_name", keep="last")
-    quarters = pd.to_datetime(celebrities["created_at"], utc=True).dt.tz_localize(None).dt.to_period("Q").astype(str)
-    population = set(celebrities.loc[quarters <= "2025Q3", "full_name"])
-    collected = history[history["full_name"].isin(population)]
-    fast = int(collected["days_to_10k"].notna().sum())
+    """Counts behind Plot 4 (age-matched design): sampled repositories, read histories, reached within the window."""
+    repos = pd.read_csv(DATA / "plot_4_age_repos.csv", dtype={"quarter": str, "full_name": str, "status": str})
+    ok = repos[repos["status"] == "ok"]
+    reached = int(ok["reached"].astype(str).eq("True").sum())
     return "\n".join(
         [
-            f"- 名单记录数（Search API，创建月份 2018-01 至 2026-11，fork:false，stars:>=10000）：{len(celebrities):,}",
-            f"- 人群（创建季度 2018Q1 至 2025Q3）：{len(population):,}",
-            f"- 已采集历史（人群内）：{len(collected):,}；未采集：{len(population) - len(collected):,}",
-            f"- 6 个月（183 天）内达到 10,000 星（快速仓库）：{fast:,}，占人群 {100 * fast / len(population):.1f}%",
-            f"- 图中季度 {p4['quarter'].iloc[0]} 至 {p4['quarter'].iloc[-1]}，各季度快速仓库数见图 4 数据表 n_fast 列",
+            f"- 已读取仓库：{len(ok):,}；历史不可读：{int((repos['status'] != 'ok').sum()):,}",
+            f"- 窗口内达到 100 星：{reached:,}，占已读取 {100 * reached / max(len(ok), 1):.1f}%",
+            f"- 季度范围：{p4['quarter'].iloc[0]} 至 {p4['quarter'].iloc[-1]}，共 {len(p4)} 个季度",
         ]
     )
 
 
 def main() -> None:
     p1 = pd.read_csv(RESULTS / "plot_1_data.csv", dtype={"month": str})
-    p4 = pd.read_csv(RESULTS / "plot_4_data.csv", dtype={"quarter": str})
+    p4 = pd.read_csv(RESULTS / "plot_4_age_data.csv", dtype={"quarter": str})
     p6 = pd.read_csv(RESULTS / "plot_6_data.csv", dtype={"month": str})
     parts = [
         "# 数据汇报",
@@ -342,7 +341,7 @@ def main() -> None:
         search_counts(),
         "### 2.2 图 1 样本状态（data/plot_1_repos.csv）",
         plot1_sample(),
-        "### 2.3 图 4 名单与历史（data/plot_4_celebrities.csv、data/plot_4_history.csv）",
+        "### 2.3 图 4 年龄匹配样本（data/plot_4_age_repos.csv）",
         plot4_sample(p4),
         "### 2.4 图 1.2 采集（cache/plot_1_2/）",
         plot12_stats(),

@@ -42,6 +42,8 @@ Axis: deci-log.
 
 - **Plot 7**: Devs in GitHub With followers more than 12,000, against their current nationality.
 
+- **Plot 8**: Monthly PRs against time.
+
 This uses multiple strategies. Firstly, they are been searched online to grep their nationality. Sencond, if it returns nothing, then this developer will be removed from our sample.
 
 > Deci, deci-log, log-log, log-deci is used at times when it's needed to better illustrate. The former is X and later is Y. Deci means linear and decimal.
@@ -94,6 +96,54 @@ The timeline is focusing on the public-reachable powerful model's scores. Events
 | Nov. 17 2026 | GPT-6.2 Astra / Sol |
 | Dec. 02 2026 | Amazon Ergo / GPT-6.2 Cyber |
 
+## Results
+
+**Plot 1.1**: New GitHub git commit lines and git commit numbers against the time. (Per month or week)
+
+![Plot 1.1](figures/plot_1_frame_en.png)
+
+**Plot 1.2**: Several very famous GitHub opensource projecets (such as Linux core) git commit lines and git commit numbers against the time. (Per month or week)
+
+![Plot 1.2](figures/plot_1_2_en.png)
+
+**Plot 2.1**: New GitHub projects and GitHub projects had at least one star against the time. (Per month or week)
+
+![Plot 2.1](figures/plot_2_1_en.png)
+
+**Plot 2.2**: New GitHub projects and GitHub projects had at least one star against the code benchmark (SWE-bench) indices. (Per month or week) The data vacuum area is removed.
+
+![Plot 2.2](figures/plot_2_2_en.png)
+
+**Plot 2.3**: New GitHub projects and GitHub projects had at least one star against the benchmark (ECI) indices. (Per month or week) The data vacuum area is removed.
+
+![Plot 2.3](figures/plot_2_3_en.png)
+
+**Plot 3**: GitHub projects have star more than 100, and more than 1k in the month, and their portions within all the projects, . (Per month or week)
+
+![Plot 3](figures/plot_3_en.png)
+
+**Plot 4**: For celebrity repos reaches 10,000 stars within 6 months, the median time and variance for it to get 10000 stars.
+
+![Plot 4](figures/plot_4_en.png)
+
+**Plot 5**: Backet / layer analysis. The repo number of 0 Star，1–10，11–100，101–1000，>1000.
+
+![Plot 5](figures/plot_5_en.png)
+
+**Plot 6**: Star Gini Coefficient against time.
+
+![Plot 6](figures/plot_6_en.png)
+
+**Plot 7**: Devs in GitHub With followers more than 12,000, against their current nationality.
+
+![Plot 7](figures/plot_7_en.png)
+
+![Plot 7](figures/plot_7_pre_ai_en.png)
+
+**Plot 8**: Monthly PRs against time.
+
+![Plot 8](figures/plot_8_en.png)
+
 ## References
 
 - GitHub REST API, repository search: https://docs.github.com/en/rest/search/search
@@ -118,6 +168,7 @@ python date_process/plot_2/plot_2_1.py
 python date_process/plot_2/plot_2_2.py
 python date_process/plot_2/plot_2_3.py
 python date_process/plot_3/plot_3.py
+python date_process/plot_4/plot_4_age.py
 python date_process/plot_4/plot_4.py
 python date_process/plot_5/plot_5.py
 python date_process/plot_6/plot_6.py

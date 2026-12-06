@@ -1,10 +1,13 @@
-"""Plot 1.2: commits and changed lines of famous public repositories, per calendar month (UTC).
+"""Plot 1.2: commits and changed lines of famous public repositories and AI-era projects, per calendar month (UTC).
 
-Repositories (default branch): torvalds/linux, python/cpython, golang/go, kubernetes/kubernetes, facebook/react.
+Repositories (default branch):
+- exhaustive: CPython, Kubernetes, React, Codex (openai/codex, created 2025-04-13), Claude Code
+  (anthropics/claude-code, 2025-02-22), OpenCode (anomalyco/opencode, 2025-04-30). Every commit is read once.
+- sampled: Linux (torvalds/linux) and OpenClaw (openclaw/openclaw, created 2025-11-24).
 Window: 2018-01 to 2026-10 (README time range; the last month is cut as in the other plots).
 
 - commits: every commit of the default branch, merge commits included (what `git rev-list --count` counts).
-  Exact for all five repositories: the monthly totalCount of the history window.
+  Monthly commit totals are exact for every repository: the totalCount of the monthly history window.
 - lines: additions + deletions of the non-merge commits (what `git log --numstat` counts: git shows no diff for a
   merge commit by default). GitHub reports a merge commit against its first parent, so its lines repeat the changes
   of the merged branch. Counting merges would count that work twice: in 2024-05 merge commits carried 49.6% of the
@@ -14,25 +17,26 @@ Source: GitHub GraphQL API, history of the default branch, 100 commits per reque
 The REST statistics endpoints are not used: code_frequency answers 422 above 10,000 commits, and for React
 stats/contributors reported zero added and zero deleted lines.
 
-- Exhaustive repositories (CPython, Go, Kubernetes, React): every commit is read once and counted in the month of its
-  committed date. React's commit total equals its REST count (21,831). On React, six month windows and six day
-  windows matched the exhaustive walk exactly (commit counts, and the line totals of the day windows).
-- Linux (about 1.4 million commits, too many to read in reasonable time):
-  - commits per month: exact (monthly totalCount);
-  - lines per month: estimated from DAYS_PER_MONTH random days per month (fixed seed). Every commit of the sampled
-    days is read: the month's lines = days in month x mean non-merge lines of the sampled days. The 95% interval is
-    the t-interval of the sampled days. Where its lower bound falls below 1% of the estimate, the drawn band stops at
-    1% (log axis); the data table keeps the unclipped bound.
-  - A check on October 2026 found the 31 day windows 27 commits short of the month window (0.25%). The cause is not
-    determined; the same check on React showed no difference.
+- Exhaustive repositories: every commit is read once and counted in the month of its committed date. React's commit
+  total equals its REST count (21,831).
+- Sampled repositories (Linux, OpenClaw): commits per month are exact (monthly totalCount). Lines per month are
+  estimated from DAYS_PER_MONTH random days per month (fixed seed). Every commit of the sampled days is read: the
+  month's lines = days in month x mean non-merge lines of the sampled days. The 95% interval is the t-interval of the
+  sampled days. Where its lower bound falls below 1% of the estimate, the drawn band stops at 1% (log axis); the data
+  table keeps the unclipped bound. A month with no commits has exactly zero lines, so it needs no sampling error.
+  A check on October 2026 found the Linux day windows 27 commits short of the month window (0.25%); the cause is not
+  determined. On OpenClaw, the day windows of 2025-12 and 2026-06 summed exactly to the month totals.
+  Why OpenClaw is sampled: an exhaustive walk of its history needs about 137,000 commits (roughly 1,400 pages at about
+  11 pages per minute); the monthly-total plus sampled-day method reads about 530 days, each a few pages.
 
-GitHub may report a commit's additions or deletions as unavailable (SERVICE_UNAVAILABLE). Such a value is never
-treated as zero: the commit is counted as unknown, and a month or day with unknown lines is left empty.
+GitHub may report a commit's additions or deletions as unavailable (SERVICE_UNAVAILABLE), or return a null commit.
+Such a commit is never treated as zero: it is counted as unknown, and a month or day with unknown lines is left empty.
 
-Scale: log (deci-log). Uncertainty bands only where values are estimated (Linux lines).
+Scale: log (deci-log). Uncertainty bands only where values are estimated (sampled repositories).
 """
 
 import sys
+import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -49,13 +53,24 @@ REPOS = [
     # (owner/name, label, method, colour)
     ("torvalds/linux", "Linux", "sampled", common.LINE_COLOR),
     ("python/cpython", "CPython", "exhaustive", common.SECOND_COLOR),
-    ("golang/go", "Go", "exhaustive", common.THIRD_COLOR),
     ("kubernetes/kubernetes", "Kubernetes", "exhaustive", "#7030a0"),
     ("facebook/react", "React", "exhaustive", "#bf9000"),
+    ("openai/codex", "Codex", "exhaustive", "#17becf"),
+    ("anthropics/claude-code", "Claude Code", "exhaustive", "#d62728"),
+    ("anomalyco/opencode", "OpenCode", "exhaustive", "#2ca02c"),
+    ("openclaw/openclaw", "OpenClaw", "sampled", "#e377c2"),
 ]
-DAYS_PER_MONTH = 5
-DAY_WORKERS = 6  # concurrent Linux requests; each one walks the history back from HEAD
-T_CRITICAL = {5: 2.7764451051977987}  # two-sided 95% for 4 degrees of freedom
+SAMPLED = {label for _owner_name, label, method, _colour in REPOS if method == "sampled"}
+DAYS_PER_MONTH = 15  # sampled days per month for the sampled repositories
+BASE_DAYS = 5  # the first 5 days are the original draw, so the cached rows of the earlier run stay valid
+DAY_WORKERS = 6  # concurrent requests; each one walks the day's history back from HEAD
+
+
+def t_critical(df: int) -> float:
+    """Two-sided 95% critical value of Student's t."""
+    from scipy import stats
+
+    return float(stats.t.ppf(0.975, df))
 SEED = 20261205
 MONTHS = common.months(common.FIRST_MONTH, common.LAST_MONTH)
 CACHE = common.CACHE / "plot_1_2"
@@ -77,15 +92,15 @@ query($owner: String!, $name: String!, $since: GitTimestamp, $until: GitTimestam
 """
 TEXT = {
     "zh": {
-        "commits": "每月提交数（含合并提交，对数坐标）",
-        "lines": "每月增删行数（不含合并，对数）",
-        "band": "Linux 增删行估计值的 95% 置信区间",
+        "commits": "每月提交数",
+        "lines": "每月增删行数",
+        "band": "95% 区间",
         "x": "时间",
     },
     "en": {
-        "commits": "Commits per month, merges included (log scale)",
-        "lines": "Lines per month, merges excluded (log)",
-        "band": "Linux lines: 95% confidence interval (sampled days)",
+        "commits": "Commits per month",
+        "lines": "Lines per month",
+        "band": "95% CI",
         "x": "Time",
     },
 }
@@ -104,8 +119,22 @@ def month_bounds(label: str) -> tuple[str, str]:
     return f"{period.start_time:%Y-%m-%dT%H:%M:%SZ}", f"{period.end_time:%Y-%m-%dT%H:%M:%SZ}"
 
 
+def prefix(label: str) -> str:
+    return label.lower().replace(" ", "_")
+
+
 # --------------------------------------------------------------------------- exhaustive repositories
-def commit_row(node: dict) -> dict:
+def commit_row(node: dict | None) -> dict:
+    if node is None:
+        # GitHub returned null for a commit it cannot read. It keeps a unique key, no date (so it is not placed in a
+        # month, and is reported as unplaced) and unknown lines. It is never counted as a zero-line commit.
+        return {
+            "oid": f"unavailable-{uuid.uuid4().hex}",
+            "committedDate": "",
+            "additions": None,
+            "deletions": None,
+            "parents": None,
+        }
     return {
         "oid": node["oid"],
         "committedDate": node["committedDate"],
@@ -170,7 +199,7 @@ def summarize_all_commits(label: str) -> pd.DataFrame:
     )
 
 
-# --------------------------------------------------------------------------- Linux (sampled days)
+# --------------------------------------------------------------------------- sampled repositories
 def day_totals(owner: str, name: str, day: str) -> dict:
     """Commits, merge commits, additions and deletions of non-merge commits, and unknown values, of one UTC day."""
     since, until = f"{day}T00:00:00Z", f"{day}T23:59:59Z"
@@ -179,7 +208,9 @@ def day_totals(owner: str, name: str, day: str) -> dict:
         page = history(owner, name, since=since, until=until, after=after)
         for node in page["nodes"]:
             commits += 1
-            if node["parents"]["totalCount"] > 1:
+            if node is None:  # unreadable commit: counted as unknown, not as a zero-line commit
+                unknown += 1
+            elif node["parents"]["totalCount"] > 1:
                 merges += 1
             elif node["additions"] is None or node["deletions"] is None:
                 unknown += 1
@@ -199,72 +230,78 @@ def day_totals(owner: str, name: str, day: str) -> dict:
         after = page["pageInfo"]["endCursor"]
 
 
-def collect_sampled_linux(owner: str, name: str, months: list[str]) -> None:
+def collect_sampled(owner: str, name: str, label: str, months: list[str]) -> None:
     """Monthly commit totals (exact) and the exact totals of DAYS_PER_MONTH random days per month.
 
-    Requests run DAY_WORKERS at a time. Rows are written by this thread only, as each request completes, so a
-    stop loses at most the requests in flight; finished rows are kept and the next run requests only the rest.
+    Files: CACHE/<prefix>_month_totals.csv and CACHE/<prefix>_sampled_days.csv (prefix 'linux' for Linux, which keeps
+    the earlier cache). Requests run DAY_WORKERS at a time. Rows are written by this thread only, as each request
+    completes, so a stop loses at most the requests in flight; finished rows are kept and the next run requests the rest.
     """
     CACHE.mkdir(parents=True, exist_ok=True)
-    totals_path = CACHE / "linux_month_totals.csv"
-    days_path = CACHE / "linux_sampled_days.csv"
+    key = prefix(label)
+    totals_path = CACHE / f"{key}_month_totals.csv"
+    days_path = CACHE / f"{key}_sampled_days.csv"
     done_totals = set(pd.read_csv(totals_path, dtype={"month": str})["month"]) if totals_path.exists() else set()
     done_days: set[tuple[str, int]] = set()
     if days_path.exists():
         saved = pd.read_csv(days_path, dtype={"month": str})
         done_days = {(month, int(day)) for month, day in zip(saved["month"], saved["day"])}
     tasks = []
-    for index, label in enumerate(months):
-        period = pd.Period(label, freq="M")
-        if label not in done_totals:
-            tasks.append(("total", label, 0))
+    for index, month in enumerate(months):
+        period = pd.Period(month, freq="M")
+        if month not in done_totals:
+            tasks.append(("total", month, 0))
+        days_all = np.arange(1, period.days_in_month + 1)
         rng = np.random.default_rng(SEED + index)  # the same days are drawn on every run
-        chosen = sorted(
-            int(day) for day in rng.choice(np.arange(1, period.days_in_month + 1), size=DAYS_PER_MONTH, replace=False)
-        )
+        base = sorted(int(day) for day in rng.choice(days_all, size=BASE_DAYS, replace=False))
+        rest = np.array([day for day in days_all if day not in base])
+        extra_rng = np.random.default_rng(SEED + 500 + index)
+        extra = sorted(int(day) for day in extra_rng.choice(rest, size=DAYS_PER_MONTH - BASE_DAYS, replace=False))
+        chosen = sorted(base + extra)
         for day in chosen:
-            if (label, day) not in done_days:
-                tasks.append(("day", label, day))
+            if (month, day) not in done_days:
+                tasks.append(("day", month, day))
     with ThreadPoolExecutor(max_workers=DAY_WORKERS) as pool:
         futures = {}
-        for kind, label, day in tasks:
+        for kind, month, day in tasks:
             if kind == "total":
-                since, until = month_bounds(label)
-                futures[pool.submit(history, owner, name, since, until, None, 1)] = (kind, label, day)
+                since, until = month_bounds(month)
+                futures[pool.submit(history, owner, name, since, until, None, 1)] = (kind, month, day)
             else:
-                futures[pool.submit(day_totals, owner, name, f"{label}-{day:02d}")] = (kind, label, day)
+                futures[pool.submit(day_totals, owner, name, f"{month}-{day:02d}")] = (kind, month, day)
         for future in as_completed(futures):
-            kind, label, day = futures[future]
+            kind, month, day = futures[future]
             if kind == "total":
                 total = future.result()["totalCount"]
-                days_in_month = pd.Period(label, freq="M").days_in_month
-                common.append_row(totals_path, {"month": label, "days": days_in_month, "commits": total}, TOTAL_COLUMNS)
+                days_in_month = pd.Period(month, freq="M").days_in_month
+                common.append_row(totals_path, {"month": month, "days": days_in_month, "commits": total}, TOTAL_COLUMNS)
             else:
                 result = future.result()
-                common.append_row(days_path, {"month": label, "day": day, **result}, DAY_COLUMNS)
-                print(f"Linux {label}-{day:02d}: {result['commits']} commits, {result['merges']} merges", flush=True)
+                common.append_row(days_path, {"month": month, "day": day, **result}, DAY_COLUMNS)
+                print(f"{label} {month}-{day:02d}: {result['commits']} commits, {result['merges']} merges", flush=True)
 
 
-def summarize_sampled_linux() -> pd.DataFrame:
-    totals = pd.read_csv(CACHE / "linux_month_totals.csv", dtype={"month": str}).set_index("month")
-    days = pd.read_csv(CACHE / "linux_sampled_days.csv", dtype={"month": str})
+def summarize_sampled(label: str) -> pd.DataFrame:
+    key = prefix(label)
+    totals = pd.read_csv(CACHE / f"{key}_month_totals.csv", dtype={"month": str}).set_index("month")
+    days = pd.read_csv(CACHE / f"{key}_sampled_days.csv", dtype={"month": str})
     days["lines"] = (days["additions"] + days["deletions"]).where(days["unknown"] == 0)
     rows = []
-    for label in MONTHS:
-        sample = days.loc[days["month"] == label, "lines"].to_numpy(dtype=float)
+    for month in MONTHS:
+        sample = days.loc[days["month"] == month, "lines"].to_numpy(dtype=float)
         if sample.size != DAYS_PER_MONTH:
-            raise RuntimeError(f"Linux {label}: {sample.size} sampled days, expected {DAYS_PER_MONTH}")
-        size = int(totals.loc[label, "days"])
+            raise RuntimeError(f"{label} {month}: {sample.size} sampled days, expected {DAYS_PER_MONTH}")
+        size = int(totals.loc[month, "days"])
         if np.isnan(sample).any():
             estimate = low = high = np.nan  # a sampled day has unknown lines: the month stays empty
         else:
             estimate = size * sample.mean()
-            half = T_CRITICAL[DAYS_PER_MONTH] * size * sample.std(ddof=1) / np.sqrt(DAYS_PER_MONTH)
+            half = t_critical(DAYS_PER_MONTH - 1) * size * sample.std(ddof=1) / np.sqrt(DAYS_PER_MONTH)
             low, high = estimate - half, estimate + half
         rows.append(
             {
-                "month": label,
-                "commits": float(totals.loc[label, "commits"]),
+                "month": month,
+                "commits": float(totals.loc[month, "commits"]),
                 "lines": estimate,
                 "lines_low": low,
                 "lines_high": high,
@@ -278,7 +315,7 @@ def summarize_sampled_linux() -> pd.DataFrame:
 def build_table() -> pd.DataFrame:
     frames = []
     for _owner_name, label, method, _colour in REPOS:
-        part = summarize_sampled_linux() if method == "sampled" else summarize_all_commits(label)
+        part = summarize_sampled(label) if method == "sampled" else summarize_all_commits(label)
         frames.append(part.assign(repo=label))
     columns = ["repo", "month", "commits", "lines", "lines_low", "lines_high", "method"]
     return pd.concat(frames, ignore_index=True)[columns]
@@ -289,7 +326,7 @@ def draw(table: pd.DataFrame) -> None:
     for lang in ("zh", "en"):
         common.set_style(lang)
         text = TEXT[lang]
-        fig, (top, bottom) = plt.subplots(2, 1, figsize=(15, 15), sharex=True)
+        fig, (top, bottom) = plt.subplots(2, 1, figsize=(15, 12), sharex=True)
         for _owner_name, label, method, colour in REPOS:
             part = table[table["repo"] == label].set_index("month").reindex(MONTHS)
             commits = part["commits"].astype(float).where(lambda s: s > 0)
@@ -305,9 +342,10 @@ def draw(table: pd.DataFrame) -> None:
         top.set_ylabel(text["commits"])
         bottom.set_ylabel(text["lines"])
         bottom.set_xlabel(text["x"])
-        for ax in (top, bottom):
-            common.finish_time_axis(ax, x, log_y=True, names=ax is top)
-        # one legend only, above the top panel: it names every series, the Linux band and the model releases
+        # model-release names sit above the top panel, horizontal and staggered, as in plot 3; the lower panel has the lines only
+        common.finish_time_axis(top, x, log_y=True, names=True, names_position="above")
+        common.finish_time_axis(bottom, x, log_y=True, names=False)
+        # one legend only, above the top panel: it names every series, the sampled-day band and the model releases
         band = Patch(facecolor=common.LINE_COLOR, alpha=0.2, edgecolor="none", label=text["band"])
         common.legend_above(top, extra=(band, common.event_handle(lang)))
         common.save(fig, "plot_1_2", lang)
@@ -320,7 +358,7 @@ def main() -> None:
         for owner_name, label, method, _colour in REPOS:
             owner, name = owner_name.split("/")
             if method == "sampled":
-                futures[pool.submit(collect_sampled_linux, owner, name, MONTHS)] = label
+                futures[pool.submit(collect_sampled, owner, name, label, MONTHS)] = label
             else:
                 futures[pool.submit(collect_all_commits, owner, name, label)] = label
         for future in as_completed(futures):  # every repository runs to its end; a failure is reported afterwards

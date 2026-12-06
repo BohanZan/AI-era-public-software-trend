@@ -66,15 +66,15 @@ TEXT = {
     "zh": {
         "mean": "3 个月窗口均值",
         "band": "95% 置信区间",
-        "y_commits": "每仓库创建后前 1 年提交数（对数坐标）",
-        "y_lines": "前 1 年改动行数（对数坐标）",
+        "y_commits": "每仓库前 1 年提交数",
+        "y_lines": "前 1 年改动行数",
         "x": "仓库创建时间",
     },
     "en": {
         "mean": "3-month window mean",
         "band": "95% confidence interval",
-        "y_commits": "Commits in first year per repository (log scale)",
-        "y_lines": "Lines changed in first year (log scale)",
+        "y_commits": "Commits in first year per repository",
+        "y_lines": "Lines changed in first year",
         "x": "Repository creation time",
     },
 }
