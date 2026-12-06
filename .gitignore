@@ -1,0 +1,34 @@
+# Ignore all the References. Because it might cause copyright troubles.
+References/
+
+# Python bytecode and tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments (the analysis runs in comm_python_env, which lives outside this repository)
+.venv/
+venv/
+env/
+
+# Secrets: the GitHub token is read from the environment and must never be stored in the repository
+.env
+.env.*
+*.token
+
+# Regenerable downloads and caches (rebuilt by the scripts when missing; see README, Reproduction)
+date_process/cache/
+
+# Large generated binaries; the repository keeps the figures, the CSV tables, the raw snapshots and the report
+*.parquet
+*.zip
+*.pkl
+
+# Logs and operating-system / editor files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

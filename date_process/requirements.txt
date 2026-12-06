@@ -1,0 +1,47 @@
+# Python 3.13.7 in the comm_python_env virtual environment.
+# Install: python -m pip install -r requirements.txt
+# Direct dependencies: matplotlib, pandas, numpy, pyarrow, huggingface_hub, requests, git-miner
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2025.11.12
+charset-normalizer==3.4.4
+colorama==0.4.6
+contourpy==1.3.1
+cycler==0.11.0
+filelock==3.20.0
+fonttools==4.60.1
+fsspec==2025.12.0
+git-miner==0.2.6
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.29.0
+huggingface-hub==0.36.0
+idna==3.11
+kiwisolver==1.4.8
+markdown-it-py==4.2.0
+matplotlib==3.10.6
+mdurl==0.1.2
+numpy==2.3.4
+packaging==25.0
+pandas==2.3.3
+pillow==11.1.0
+pyarrow==26.0.1
+pydantic==2.14.4
+pydantic-core==2.50.5
+pygments==2.19.2
+pyparsing==3.2.0
+python-dateutil==2.9.0.post0
+pytz==2025.2
+pyyaml==6.0.2
+requests==2.32.5
+rich==15.0.0
+shellingham==1.5.4
+six==1.17.0
+toml==0.10.2
+tqdm==4.67.1
+typer==0.29.3
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+tzdata==2025.2
+urllib3==2.6.2
